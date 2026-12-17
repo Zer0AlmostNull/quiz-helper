@@ -7,8 +7,8 @@ import sys
 import time
 from pathlib import Path
 
-from quiz_helper.cli.ask import ENV_PATH, MATERIALS_DIR_PATH, load_env_file, resolve_materials_dir
-from quiz_helper.config import SEARCH_MODES, get_search_mode
+from quiz_helper.cli.ask import ENV_PATH, load_env_file, resolve_materials_dir
+from quiz_helper.config import SEARCH_MODES, get_search_mode, update_state
 from quiz_helper.pipeline.index import extracted_dir_for_dir, sync_index, vectors_path_for_db
 
 
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         if not target.is_dir():
             print(f"Błąd: folder nie istnieje: {target}", file=sys.stderr)
             return 1
-        MATERIALS_DIR_PATH.write_text(str(target), encoding="utf-8")
+        update_state(materials_dir=str(target), recent_materials_dir=str(target))
     else:
         target = resolve_materials_dir()
         if target is None:
