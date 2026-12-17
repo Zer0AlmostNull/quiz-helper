@@ -50,7 +50,12 @@ class IndexStats:
 
 
 def ocr_image_bytes(data: bytes) -> str:
-    """Run Apple Vision OCR on raw image bytes (PNG/JPG)."""
+    """Run Apple Vision OCR on macOS or RapidOCR on non-macOS."""
+    if sys.platform != "darwin":
+        from quiz_helper.pipeline.markdown import _default_non_darwin_ocr
+
+        return _default_non_darwin_ocr(data)
+
     import Vision
     from Foundation import NSData
 
@@ -60,7 +65,12 @@ def ocr_image_bytes(data: bytes) -> str:
 
 
 def ocr_image_path(image_path: Path) -> str:
-    """Run Apple Vision OCR on an image file path."""
+    """Run Apple Vision OCR on macOS or RapidOCR on non-macOS."""
+    if sys.platform != "darwin":
+        from quiz_helper.pipeline.markdown import _default_non_darwin_ocr
+
+        return _default_non_darwin_ocr(image_path.read_bytes())
+
     import Vision
     from Foundation import NSURL
 

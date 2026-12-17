@@ -1,7 +1,7 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="${0:A:h}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="/tmp/quiz_menubar.pid"
 
 # Zatrzymaj poprzednią instancję, jeśli istnieje
@@ -15,5 +15,5 @@ fi
 pkill -9 -f "quiz_helper.ui.menubar" 2>/dev/null || true
 
 # Uruchom w tle odpięte od terminala, żeby Ctrl+C / zamknięcie terminala nie zawiesiło widgetu
-nohup "$SCRIPT_DIR/.venv/bin/python" -m quiz_helper.ui.menubar </dev/null >/tmp/quiz_menubar.log 2>&1 &!
+nohup "$SCRIPT_DIR/.venv/bin/python" -m quiz_helper.ui.menubar </dev/null >/tmp/quiz_menubar.log 2>&1 &
 echo "Uruchomiono widget na pasku menu (PID: $!). Aby go wyłączyć: kliknij ikonę na pasku -> Quit albo uruchom stop_menubar.sh"

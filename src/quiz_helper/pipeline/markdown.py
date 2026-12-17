@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 import shutil
@@ -51,13 +52,19 @@ class TextChunk:
 # ---------------------------------------------------------------------------
 
 
+@functools.lru_cache(maxsize=1)
+def _get_rapidocr_engine():
+    from rapidocr_onnxruntime import RapidOCR
+
+    return RapidOCR()
+
+
 def _default_non_darwin_ocr(image_bytes: bytes) -> str:
     """Fallback OCR via rapidocr-onnxruntime when not running on macOS."""
     try:
-        from rapidocr_onnxruntime import RapidOCR
+        engine = _get_rapidocr_engine()
     except ImportError:
         return ""
-    engine = RapidOCR()
     result, _ = engine(image_bytes)
     if not result:
         return ""

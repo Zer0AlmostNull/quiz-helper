@@ -9,9 +9,16 @@ import sys
 import threading
 from pathlib import Path
 
-import AppKit
-import Quartz
-import rumps
+if sys.platform != "darwin":
+    _BaseApp = object
+    _rumps_timer = lambda _interval: (lambda fn: fn)  # noqa: E731
+else:
+    import AppKit
+    import Quartz
+    import rumps
+
+    _BaseApp = rumps.App
+    _rumps_timer = rumps.timer
 
 from quiz_helper.cli.ask import ENV_PATH, load_env_file
 from quiz_helper.config import SEARCH_MODE_PATH, get_search_mode
@@ -39,37 +46,38 @@ SEARCH_MODE_OPTIONS: list[tuple[str, str]] = [
     ("best", "best (Hybryda FTS5 + AI)"),
 ]
 
-MODIFIER_MASK = (
-    Quartz.kCGEventFlagMaskCommand
-    | Quartz.kCGEventFlagMaskAlternate
-    | Quartz.kCGEventFlagMaskControl
-    | Quartz.kCGEventFlagMaskShift
-)
+if sys.platform == "darwin":
+    MODIFIER_MASK = (
+        Quartz.kCGEventFlagMaskCommand
+        | Quartz.kCGEventFlagMaskAlternate
+        | Quartz.kCGEventFlagMaskControl
+        | Quartz.kCGEventFlagMaskShift
+    )
 
-KEY_ALIASES: dict[str, tuple[set[str], set[int]]] = {
-    "§": ({"§", "±"}, {10}),
-    "section": ({"§", "±"}, {10}),
-    "`": ({"`", "~"}, {50}),
-    "1": ({"1"}, {18}),
-    "2": ({"2"}, {19}),
-    "3": ({"3"}, {20}),
-    "4": ({"4"}, {21}),
-    "7": ({"7"}, {26}),
-    "f7": (set(), {98}),
-    "f8": (set(), {100}),
-    "f9": (set(), {101}),
-}
+    KEY_ALIASES: dict[str, tuple[set[str], set[int]]] = {
+        "§": ({"§", "±"}, {10}),
+        "section": ({"§", "±"}, {10}),
+        "`": ({"`", "~"}, {50}),
+        "1": ({"1"}, {18}),
+        "2": ({"2"}, {19}),
+        "3": ({"3"}, {20}),
+        "4": ({"4"}, {21}),
+        "7": ({"7"}, {26}),
+        "f7": (set(), {98}),
+        "f8": (set(), {100}),
+        "f9": (set(), {101}),
+    }
 
-FLAG_MAP = {
-    "cmd": Quartz.kCGEventFlagMaskCommand,
-    "command": Quartz.kCGEventFlagMaskCommand,
-    "opt": Quartz.kCGEventFlagMaskAlternate,
-    "option": Quartz.kCGEventFlagMaskAlternate,
-    "alt": Quartz.kCGEventFlagMaskAlternate,
-    "ctrl": Quartz.kCGEventFlagMaskControl,
-    "control": Quartz.kCGEventFlagMaskControl,
-    "shift": Quartz.kCGEventFlagMaskShift,
-}
+    FLAG_MAP = {
+        "cmd": Quartz.kCGEventFlagMaskCommand,
+        "command": Quartz.kCGEventFlagMaskCommand,
+        "opt": Quartz.kCGEventFlagMaskAlternate,
+        "option": Quartz.kCGEventFlagMaskAlternate,
+        "alt": Quartz.kCGEventFlagMaskAlternate,
+        "ctrl": Quartz.kCGEventFlagMaskControl,
+        "control": Quartz.kCGEventFlagMaskControl,
+        "shift": Quartz.kCGEventFlagMaskShift,
+    }
 
 
 def parse_hotkey(spec: str) -> tuple[int, set[str], set[int]]:
@@ -122,7 +130,7 @@ def format_bar_title(answer: str) -> str:
     return formatted[: MAX_TITLE_LEN - 2] + "…°C"
 
 
-class QuizMenuBarApp(rumps.App):
+class QuizMenuBarApp(_BaseApp):
     """Menu bar app showing the latest answer written by ask_gemini.py."""
 
     def __init__(self) -> None:
@@ -513,7 +521,7 @@ class QuizMenuBarApp(rumps.App):
 
         threading.Thread(target=prompt_worker, daemon=True).start()
 
-    @rumps.timer(0.2)
+    @_rumps_timer(0.2)
     def poll_state(self, _) -> None:
         self._poll_count += 1
         self._ensure_bar_icon()
@@ -608,6 +616,11 @@ class QuizMenuBarApp(rumps.App):
 
 
 def main() -> None:
+    if sys.platform != "darwin":
+        from quiz_helper.ui.tray_linux import main as linux_main
+
+        linux_main()
+        return
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     signal.signal(signal.SIGTERM, signal.SIG_DFL)
     PID_PATH.write_text(str(os.getpid()), encoding="utf-8")
